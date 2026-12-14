@@ -12,6 +12,7 @@ import { mountTitration } from './lab/titration/controller.js';
 import { load, save, entries, remove } from './lab/store.js';
 import { esc, modal, toast } from './ui/dom.js';
 import { icon } from './ui/icons.js';
+import { buzz } from './ui/fx.js';
 
 // Each practicum carries the colour of its own chemistry: phenolphthalein, permanganate, EDTA/EBT.
 const MODULES = [
@@ -48,6 +49,7 @@ let current = null;
 let level = load('level', 'smk');
 let viewMode = load('viewMode', '2d');
 let filter = 'semua';
+let navPrev = null; // index of the bottom-nav tab shown before, for the sliding bubble
 
 const target = lv => (lv === 'smk' ? 2 : 3);
 const repWord = lv => (lv === 'smk' ? 'Duplo' : 'Triplo');
@@ -142,10 +144,33 @@ function continueStrip(last) {
     <a class="btn btn-primary btn-sm" href="#/titrasi/${last.sysId}">Lanjut</a></div>`;
 }
 
+function greeting() {
+  const hr = new Date().getHours();
+  const part = hr < 11 ? 'pagi' : hr < 15 ? 'siang' : hr < 19 ? 'sore' : 'malam';
+  const n = load('name', '').trim().split(/\s+/)[0];
+  return `Selamat ${part}${n ? ', ' + esc(n) : ''}`;
+}
+
 function continueBanner(last) {
   const href = `#/titrasi/${last?.sysId || 'asam-basa'}`;
-  const txt = last ? `${esc(last.mod.short)} · langkah ${last.step}/${last.steps}` : 'Asam-Basa · langkah 1/7';
-  return `<a class="cont-m" href="${href}">${icon('play', 26)}<div><small>${last ? 'Lanjutkan' : 'Mulai praktikum'}</small><b>${txt}</b></div>${icon('next', 20)}</a>`;
+  const step = last ? last.step : 1, steps = last ? last.steps : 7;
+  const txt = last ? esc(last.mod.short) : 'Asam-Basa';
+  return `<a class="cont-m" href="${href}">
+    <svg class="cm-art" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="96" cy="22" r="7" fill="#fff" opacity=".18"/><circle cx="18" cy="96" r="12" fill="#fff" opacity=".1"/>
+      <path d="M48 18h24M52 18v28l-22 40a8 8 0 007 12h46a8 8 0 007-12L68 46V18" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M38 78h44l7 12.5a4 4 0 01-3.5 6H34.5a4 4 0 01-3.5-6z" fill="#E8579B"/>
+      <circle class="b1" cx="54" cy="74" r="3" fill="#fff" opacity=".8"/><circle class="b2" cx="66" cy="70" r="2" fill="#fff" opacity=".8"/>
+    </svg>
+    <div class="cm-text"><small>${last ? 'Lanjutkan praktikum' : 'Mulai praktikum'}</small><b>${txt}</b>
+      <span class="cm-prog"><i style="width:${((step - 1) / steps) * 100}%"></i></span><em>Langkah ${step} dari ${steps}</em></div>
+    <span class="cm-go">${icon('arrow', 20)}</span></a>`;
+}
+
+function ringMini(n, tg) {
+  const r = 15, c = 2 * Math.PI * r, f = Math.min(1, n / tg);
+  return `<span class="ring-mini" title="${n} dari ${tg} ulangan"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" class="rm-t"/>
+    <circle cx="20" cy="20" r="${r}" class="rm-v" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/></svg><b>${n}/${tg}</b></span>`;
 }
 
 function levelPicker() {
@@ -164,7 +189,7 @@ function moduleCard(m) {
     <div class="mc-text"><h3>${esc(m.title)}</h3><p class="mc-sub">${esc(m.sub)}</p><p class="mc-line">${esc(m.line)}</p></div>
     <div class="mc-chips">${m.chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
     <div class="mc-foot"><span>± ${m.mins} menit</span><span class="btn ${btn[1]}">${btn[0]}</span></div>
-    <span class="mc-go">${st.kind === 'done' ? `<span class="pill pill-done">Selesai</span>` : icon('next', 20)}</span>
+    <span class="mc-go">${st.kind === 'done' ? `<span class="pill pill-done">${icon('check', 14)} Selesai</span>` : st.kind === 'run' ? ringMini(st.n, target(level)) : icon('next', 20)}</span>
   </a>`;
 }
 
@@ -179,6 +204,7 @@ function homeTab() {
   return `
   <section class="hero">
     <div class="hero-copy">
+      <p class="hello">${greeting()}</p>
       <p class="eyebrow">Praktikum volumetri · bisa offline</p>
       <h1>Titrasi yang terasa seperti di <em>lab sungguhan</em>.</h1>
       <p class="lead">Buret, indikator, dan perhitungan kesetimbangan yang akurat. Untuk siswa SMK, mahasiswa, dan analis kimia, di laptop maupun HP.</p>
@@ -269,6 +295,8 @@ function profileTab() {
       <article class="panel-card">${levelPicker()}</article>
       <article class="panel-card"><h3>Tampilan meja bawaan</h3><p class="muted">Bisa diganti kapan saja dari dalam praktikum.</p>
         <div class="seg">${[['2d', '2D · ringan'], ['3d', '3D · bisa diputar']].map(([id, l]) => `<button class="${viewMode === id ? 'on' : ''}" data-view="${id}">${l}</button>`).join('')}</div></article>
+      <article class="panel-card"><h3>Getar</h3><p class="muted">Getaran halus saat tetesan jatuh dan saat titik akhir dekat (HP Android).</p>
+        <div class="seg">${[[true, 'Aktif'], [false, 'Mati']].map(([v, l]) => `<button class="${load('haptics', true) === v ? 'on' : ''}" data-haptics="${v}">${l}</button>`).join('')}</div></article>
       <article class="panel-card"><h3>Data praktikum</h3><p class="muted">${n} sesi tersimpan di perangkat ini.</p>
         <button class="btn btn-outline" data-wipe ${n ? '' : 'disabled'}>Hapus semua data</button></article>
       <article class="panel-card"><h3>Aplikasi</h3><p class="muted">${standalone() ? 'LaVi sudah terpasang di perangkat ini.' : 'Pasang LaVi agar bisa dibuka dari layar utama dan dipakai tanpa internet.'}</p>
@@ -282,6 +310,17 @@ function avatar() {
   return `<a class="avatar" href="#/profil" title="Profil" aria-label="Profil">${n ? esc(n[0].toUpperCase()) : icon('user', 18)}</a>`;
 }
 
+const NAV = [...TABS, { id: 'profil', short: 'Profil', icon: 'user' }];
+const navX = i => `${12.5 + i * 25}%`;
+function bottomNav(tab) {
+  const i = Math.max(0, NAV.findIndex(t => t.id === tab));
+  const from = navPrev ?? i;
+  return `<nav class="bottombar" aria-label="Navigasi" style="--x:${navX(from)}" data-to="${navX(i)}">
+    <span class="bb-bubble">${icon(NAV[i].icon, 24)}</span>
+    ${NAV.map((t, k) => `<a href="#/${t.id}" class="${k === i ? 'on' : ''}"><span>${icon(t.icon, 22)}</span>${t.short}</a>`).join('')}
+  </nav>`;
+}
+
 function renderHome(tab) {
   const body = { riwayat: historyTab, teori: theoryTab, profil: profileTab }[tab]?.() ?? homeTab();
   app.innerHTML = `
@@ -293,11 +332,15 @@ function renderHome(tab) {
     </div></header>
     <main class="content">${body}</main>
     <footer class="buildinfo">LaVi · versi <b>${esc(__APP_COMMIT__)}</b> · dibangun ${esc(new Date(__APP_BUILT__).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</footer>
-    <nav class="bottombar" aria-label="Navigasi">
-      ${[...TABS, { id: 'profil', short: 'Profil', icon: 'user' }].map(t => `<a href="#/${t.id}" class="${t.id === tab ? 'on' : ''}"><span>${icon(t.icon, 22)}</span>${t.short}</a>`).join('')}
-    </nav>
+    ${bottomNav(tab)}
   </div>`;
 
+  // slide the nav bubble from the previous tab to this one
+  const nav = app.querySelector('.bottombar');
+  requestAnimationFrame(() => requestAnimationFrame(() => nav.style.setProperty('--x', nav.dataset.to)));
+  navPrev = Math.max(0, NAV.findIndex(t => t.id === tab));
+  app.querySelectorAll('.bottombar a').forEach(a => a.addEventListener('click', () => buzz(6)));
+  app.querySelectorAll('[data-haptics]').forEach(b => (b.onclick = () => { save('haptics', b.dataset.haptics === 'true'); buzz(20); renderHome(tab); }));
   app.querySelectorAll('input[name="lv"]').forEach(r => (r.onchange = () => { level = r.value; save('level', level); renderHome(tab); }));
   app.querySelectorAll('[data-view]').forEach(b => (b.onclick = () => { viewMode = b.dataset.view; save('viewMode', viewMode); renderHome(tab); }));
   app.querySelectorAll('[data-setlevel]').forEach(a => a.addEventListener('click', () => { level = a.dataset.setlevel; save('level', level); }));
@@ -343,3 +386,9 @@ function route() {
 
 window.addEventListener('hashchange', route);
 route();
+
+// Launch splash (index.html): keep it briefly so it reads as an app start, then fade it out.
+const splash = document.getElementById('splash');
+if (splash) {
+  setTimeout(() => { splash.classList.add('out'); setTimeout(() => splash.remove(), 450); }, Math.max(0, 1100 - performance.now()));
+}

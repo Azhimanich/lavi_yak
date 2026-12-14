@@ -9,6 +9,8 @@ import { h, $, $$, fmt, parseNum, esc, toast, modal } from '../../ui/dom.js';
 import { createView2D } from './view2d.js';
 import { icon } from '../../ui/icons.js';
 import { load, save, download } from '../store.js';
+import { createDial } from '../../ui/dial.js';
+import { buzz, busy, celebrate, tour } from '../../ui/fx.js';
 
 const TITLES = {
   'asam-basa': ['Titrasi Asam-Basa', 'Asam-Basa'],
@@ -35,7 +37,8 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
   root.innerHTML = layout(sys, L, TITLES[systemId] || [sys.title, sys.title]);
   const vp = $('.viewport', root);
   const charts = [new Chart($('#chart', root)), new Chart($('#chartMini', root))];
-  let lastNext = null, hintKey = '';
+  let lastNext = null, hintKey = '', wasNear = false;
+  const dial = createDial($('#valveDial', root), { onChange: m => { setFlow(m); dial.set(S.flow); } });
 
   /* ---------------- state ---------------- */
   const saved = load(storeKey, null);
@@ -224,6 +227,8 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     S.dropTimer = mode === 'closed' ? 0 : FLOWS[mode].interval ?? 0;
     view?.setValve(mode);
     view?.setStream(mode === 'fast');
+    dial.set(mode);
+    buzz(mode === 'closed' ? 12 : 6);
     $$('.dk[data-flow]', root).forEach(b => {
       b.classList.toggle('on', b.dataset.flow === mode && mode !== 'closed');
       b.setAttribute('aria-pressed', String(b.dataset.flow === mode));
@@ -244,7 +249,7 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     if (!canDispense(vol)) return;
     S.buret.reading += vol;
     S.inflight += vol;
-    view.emitDrop(() => { S.inflight -= vol; addTitrant(vol, 0.45); });
+    view.emitDrop(() => { S.inflight -= vol; addTitrant(vol, 0.45); if (S.flow === 'closed' || S.flow === 'drop') buzz(5); });
   }
 
   function halfDrop() {
@@ -345,6 +350,8 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     s.ended = true;
     persist();
     S.chartDirty = true;
+    buzz([18, 50, 18]);
+    celebrate($('.stage', root), `Ulangan ${trial.no} tercatat`);
     if (L.immediateFeedback) toast(trialFeedback(trial, true), feedbackType(trial), 9000);
     else toast(`Ulangan ${trial.no} dicatat: V titran = ${fmt(dV)} mL.`, 'ok');
   }
@@ -428,7 +435,7 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
       b.classList.toggle('off', off);
     });
     let next = cur < 0 ? null : NEXT_DOCK[cur];
-    if (cur === 4) next = S.flow === 'closed' && !(s?.Vb > 0) ? 'slow' : 'drop1';
+    if (cur === 4) next = S.flow === 'closed' && !(s?.Vb > 0) ? 'valve' : 'drop1';
     $$('[data-dock]', root).forEach(b => b.classList.toggle('next', b.dataset.dock === next));
     if (next !== lastNext) {
       lastNext = next;
@@ -461,6 +468,8 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
       near = s.Vb >= ep.V - 1.2 && s.Vb <= ep.V + 0.3;
     }
     const key = near ? 'near' : 'rule';
+    if (near && !wasNear) buzz([30, 60, 30]);
+    wasNear = near;
     if (key === hintKey) return;
     hintKey = key;
     const el = $('#hint', root);
@@ -556,14 +565,26 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
       title: 'Bantuan',
       body: `<table class="keys"><tbody>
         <tr><td><kbd>Spasi</kbd></td><td>Tambah 1 tetes titran</td></tr>
-        <tr><td><kbd>0</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Keran: tutup, tetes, pelan, deras</td></tr>
+        <tr><td><kbd>0</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Kran: tutup, tetes, pelan, deras (atau geser busur KRAN)</td></tr>
         <tr><td>tahan <kbd>G</kbd></td><td>Goyang erlenmeyer</td></tr>
         <tr><td><kbd>B</kbd> / <kbd>V</kbd></td><td>Perbesar buret / tampilan umum</td></tr>
       </tbody></table>
       <p>Alat di meja bisa diklik langsung: botol titran untuk mengisi buret, botol sampel untuk memipet, botol indikator,
       keran buret, dan erlenmeyer untuk menggoyang. Di tampilan 3D, seret untuk memutar dan gulir untuk zoom.</p>
       <p class="muted">Data tersimpan di browser perangkat ini dan bisa diunduh sebagai CSV.</p>`,
+      actions: [{ label: 'Tutup' }, { label: 'Ulangi tur singkat', primary: true, onClick: () => setTimeout(startTour, 50) }],
     });
+  }
+
+  function startTour() {
+    const phone = matchMedia('(max-width: 1023px)').matches;
+    tour([
+      { el: $('.stage', root), title: 'Meja praktikum', text: 'Alat di meja bisa diketuk langsung: botol titran mengisi buret, botol sampel untuk memipet, erlenmeyer untuk digoyang. Di mode 3D, seret untuk memutar.' },
+      { el: $('.readout', root), title: 'Pembacaan digital', text: 'Volume titran yang keluar dan pH meter berubah di setiap tetes.' },
+      { el: $('.dock .dg', root), title: 'Alat persiapan', text: 'Isi buret, pipet sampel, lalu teteskan indikator. Alat yang perlu dipakai berikutnya selalu disorot ungu.' },
+      { el: $('#valveDial', root), title: 'Kran buret', text: 'Geser atau ketuk busur ini: Tutup, Tetes, Pelan, Deras. Mendekati titik akhir, pakai tombol 1 tetes.' },
+      { el: phone ? $('.sheet', root) : $('.panel', root), title: 'Langkah kerja', text: phone ? 'Langkah aktif dan tombolnya ada di sini. Ketuk "Semua langkah" untuk data, kurva, dan teori.' : 'Ikuti langkah aktif. Data, kurva, dan teori ada di tab sebelahnya.' },
+    ], { onDone: () => save('tour:lab', true) });
   }
 
   function exportCSV() {
@@ -604,7 +625,8 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
         <p class="menu-cap">Sesi</p>
         <button data-m="csv">${icon('download')} Unduh data (CSV)</button>
         <button data-m="reset">${icon('reset')} Mulai sesi baru</button>
-        <button data-m="help">${icon('help')} Bantuan</button></div>`,
+        <button data-m="help">${icon('help')} Bantuan</button>
+        <button data-m="tour">${icon('play')} Tur singkat</button></div>`,
       actions: [],
     });
     m.el.addEventListener('click', e => {
@@ -612,7 +634,7 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
       if (!b) return;
       m.close();
       const [k, v] = b.dataset.m.split(':');
-      ({ cam: () => setFocus(v), csv: exportCSV, reset: () => resetSession(), help: showHelp })[k]();
+      ({ cam: () => setFocus(v), csv: exportCSV, reset: () => resetSession(), help: showHelp, tour: startTour })[k]();
     });
   }
 
@@ -653,11 +675,12 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     if (b.dataset.flow) return setFlow(b.dataset.flow);
     if (b.dataset.cam) return setFocus(b.dataset.cam);
     if (b.dataset.mode) { onViewModeChange?.(b.dataset.mode); return createView(b.dataset.mode); }
+    if (['fill', 'sample', 'again'].includes(b.dataset.act)) busy(b, 1200);
     ({
       fill: fillBuret, sample: pipetSample, indicator: addIndicator,
       start: () => askReading('start'), end: () => askReading('end'),
       drop1: singleDrop, half: halfDrop, swirl: handlers.swirl, again: pipetSample, more: showMore,
-      checkC: checkCalc, evaluate, csv: exportCSV, reset: () => resetSession(), help: showHelp,
+      checkC: checkCalc, evaluate, csv: exportCSV, reset: () => resetSession(), help: showHelp, tour: startTour,
     })[b.dataset.act]?.();
   });
 
@@ -758,7 +781,7 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
       vlines.push({ x: ep.Veq, color: '#241b35', label: 'TE' });
       if (sys.needsIndicator && Math.abs(ep.V - ep.Veq) > 0.05) vlines.push({ x: ep.V, color: '#e8579b', label: 'TA' });
     }
-    if (s) series.push({ points: s.curve, color: '#7a3cc8', width: 2.4, dot: true });
+    if (s) series.push({ points: s.curve, color: '#7a3cc8', width: 2.6, dot: true, fill: 'rgba(122,60,200,0.22)' });
     for (const chart of charts) chart.draw({ xMax, yMin: sig.min, yMax: sig.max, xLabel: `Volume ${S.tit.formula} (mL)`, yLabel: sig.label + (sig.unit ? ` (${sig.unit})` : ''), series, vlines });
   }
 
@@ -766,6 +789,7 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
   buildSettings();
   createView(viewMode);
   refreshPanel();
+  const tourT = load('tour:lab', false) ? 0 : setTimeout(() => { if (!disposed) startTour(); }, 900);
   raf = requestAnimationFrame(frame);
   const ro = new ResizeObserver(() => { S.chartDirty = true; });
   ro.observe($('#chart', root));
@@ -774,6 +798,8 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
   return {
     dispose() {
       disposed = true;
+      clearTimeout(tourT);
+      document.querySelector('.tour')?.remove();
       cancelAnimationFrame(raf);
       ro.disconnect();
       document.removeEventListener('keydown', onKey);
@@ -827,13 +853,10 @@ function layout(sys, L, [title, short]) {
             ${ind ? dockBtn('data-act="indicator"', 'indicator', 'indicator', 'Indikator', 'Tambahkan indikator') : ''}
           </div></div>
           <div class="dg"><p>Titrasi</p><div>
-            ${dockBtn('data-flow="fast"', 'fast', 'fast', 'Deras', 'Kran: deras (3)')}
-            ${dockBtn('data-flow="slow"', 'slow', 'slow', 'Pelan', 'Kran: pelan (2)')}
-            ${dockBtn('data-flow="drop"', 'drop', 'drop', 'Tetes', 'Kran: tetes demi tetes (1)')}
+            <div class="dk dial" id="valveDial" data-dock="valve" title="Kran buret: geser atau ketuk (0–3)"></div>
             ${dockBtn('data-act="drop1"', 'drop1', 'one', '1 tetes', 'Tambah 1 tetes (Spasi)')}
             ${L.halfDrop ? dockBtn('data-act="half"', 'half', 'half', '½ tetes', 'Tambah ½ tetes (dibilas ke dinding labu)') : ''}
             ${dockBtn('data-act="swirl"', 'swirl', 'swirl', 'Goyang', 'Goyang erlenmeyer (tahan G)')}
-            ${dockBtn('data-flow="closed"', 'closed', 'tap', 'Tutup kran', 'Tutup kran (0)')}
           </div></div>
           <div class="dg"><p>Akhir</p><div>
             ${L.autoRead ? '' : dockBtn('data-act="start"', 'start', 'read', 'V awal', 'Baca dan catat volume awal buret')}
