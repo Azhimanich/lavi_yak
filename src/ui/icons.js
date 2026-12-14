@@ -36,6 +36,19 @@ const P = {
   spectro: '<rect x="3" y="8" width="18" height="10" rx="1"/><path d="M7 8V5h10v3M7 13h4"/><circle cx="16" cy="13" r="2"/>',
   balance: '<path d="M12 4v16M7 20h10M4 8h16"/><path d="M4 8l-2 5h4zM20 8l-2 5h4z"/>',
   tube: '<path d="M9 3h6M10 3v14a2 2 0 004 0V3"/><path d="M10 12h4"/>',
+  book: '<path d="M3 5.5C5.5 4.5 8.5 4.5 12 6.5v13c-3.5-2-6.5-2-9-1z"/><path d="M21 5.5c-2.5-1-5.5-1-9 1v13c3.5-2 6.5-2 9-1z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/>',
+  offline: '<path d="M2.5 8.8a14 14 0 0119 0M5.5 12a9.5 9.5 0 0113 0M8.6 15.2a5 5 0 016.8 0"/><circle cx="12" cy="18.6" r=".6" fill="currentColor"/><path d="M3 3l18 18"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  more: '<circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/>',
+  up: '<path d="M6 15l6-6 6 6"/>',
+  tap: '<path d="M4 9h16"/><path d="M12 9v4"/><path d="M9 13h6"/>',
+  flag: '<path d="M6 21V4"/><path d="M6 4h11l-2 4 2 4H6"/>',
+  warn: '<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.2h.01"/>',
+  install: '<path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/>',
 };
 
 export function icon(name, size = 20) {

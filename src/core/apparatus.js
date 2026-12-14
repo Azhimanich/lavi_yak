@@ -40,7 +40,7 @@ function buretScaleTexture(renderer, R, thetaLen, vMin, vMax) {
   const heightCm = (vMax - vMin) * BURET.cmPerMl;
   const sx = W / (R * thetaLen) / (Hc / heightCm); // horizontal stretch compensation for text
   const Y = v => ((v - vMin) / (vMax - vMin)) * Hc;
-  g.fillStyle = '#f3eeff';
+  g.fillStyle = '#241B35';
   for (let i = 0; i <= 500; i++) {
     const y = Y(i / 10);
     const len = i % 10 === 0 ? W * 0.5 : i % 5 === 0 ? W * 0.32 : W * 0.2;
@@ -216,7 +216,7 @@ function labelTexture(lines, w, h, renderer) {
   c.height = Math.round((512 * h) / w);
   const g = c.getContext('2d');
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
-  g.strokeStyle = '#6b2fb3'; g.lineWidth = 10; g.strokeRect(10, 10, c.width - 20, c.height - 20);
+  g.strokeStyle = '#7A3CC8'; g.lineWidth = 10; g.strokeRect(10, 10, c.width - 20, c.height - 20);
   g.fillStyle = '#13232b'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const n = lines.length;
   lines.forEach((t, i) => {

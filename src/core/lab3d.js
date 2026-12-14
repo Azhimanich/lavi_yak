@@ -9,7 +9,7 @@ function gradientTexture() {
   c.width = 4; c.height = 256;
   const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, '#3a0f63'); gr.addColorStop(0.5, '#1d0833'); gr.addColorStop(1, '#000000');
+  gr.addColorStop(0, '#FBF8F3'); gr.addColorStop(1, '#ECE4D6');
   g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -155,22 +155,22 @@ export class Lab3D {
     sun.shadow.bias = -0.0005;
     this.scene.add(sun);
     // purple rim light from behind-left, for depth against the dark wall
-    const rim = new THREE.PointLight(0xa77ee6, 2.2, 260, 1.2);
+    const rim = new THREE.PointLight(0xfff4e6, 0.8, 260, 1.2);
     rim.position.set(-50, 70, -20);
     this.scene.add(rim);
   }
 
   _addRoom() {
     const s = this.scene;
-    const top = new THREE.Mesh(new THREE.BoxGeometry(220, 3, 70), new THREE.MeshStandardMaterial({ color: 0x1c1624, roughness: 0.45, envMapIntensity: 0.2 }));
+    const top = new THREE.Mesh(new THREE.BoxGeometry(220, 3, 70), new THREE.MeshStandardMaterial({ color: 0xe6dccb, roughness: 0.55, envMapIntensity: 0.4 }));
     top.position.set(0, -1.5, -5);
     top.receiveShadow = true;
     s.add(top);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(216, 80, 64), new THREE.MeshStandardMaterial({ color: 0x2e2640, roughness: 0.7 }));
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(216, 80, 64), new THREE.MeshStandardMaterial({ color: 0xd3c6b0, roughness: 0.8 }));
     cab.position.set(0, -43, -6);
     s.add(cab);
     for (let x = -90; x <= 90; x += 45) {
-      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.4, 76, 0.4), new THREE.MeshStandardMaterial({ color: 0x4a3f5c }));
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.4, 76, 0.4), new THREE.MeshStandardMaterial({ color: 0xb9aa91 }));
       seam.position.set(x, -43, 26.2);
       s.add(seam);
       const handle = new THREE.Mesh(new THREE.BoxGeometry(8, 1, 1), new THREE.MeshStandardMaterial({ color: 0x7b878f, metalness: 0.7, roughness: 0.3 }));
@@ -184,10 +184,9 @@ export class Lab3D {
     const g = c.getContext('2d');
     // The camera sees roughly the band from 40% to 85% of the wall height, so the purple sits there.
     const gr = g.createLinearGradient(0, 0, c.width * 0.15, c.height);
-    gr.addColorStop(0, '#12041f'); gr.addColorStop(0.38, '#4a1580'); gr.addColorStop(0.6, '#2a0b4a');
-    gr.addColorStop(0.85, '#0a0312'); gr.addColorStop(1, '#000000');
+    gr.addColorStop(0, '#FBF8F3'); gr.addColorStop(1, '#F1EADF');
     g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
-    g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = 2;
+    g.strokeStyle = 'rgba(36,27,53,0.07)'; g.lineWidth = 2;
     const step = (c.width * 15) / 400;
     for (let x = 0; x <= c.width; x += step) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, c.height); g.stroke(); }
     for (let y = 0; y <= c.height; y += step) { g.beginPath(); g.moveTo(0, y); g.lineTo(c.width, y); g.stroke(); }
@@ -197,7 +196,7 @@ export class Lab3D {
     wall.position.set(0, 80, -40);
     wall.receiveShadow = true;
     s.add(wall);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x120c18 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xcfc4b3 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -83;
     s.add(floor);

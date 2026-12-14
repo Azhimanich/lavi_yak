@@ -10,6 +10,11 @@ import { createView2D } from './view2d.js';
 import { icon } from '../../ui/icons.js';
 import { load, save, download } from '../store.js';
 
+const TITLES = {
+  'asam-basa': ['Titrasi Asam-Basa', 'Asam-Basa'],
+  redoks: ['Permanganometri', 'Permanganometri'],
+  kompleksometri: ['Kompleksometri', 'Kompleksometri'],
+};
 const DROP_ML = 0.05;
 const FLOWS = {
   closed: { label: 'Tutup' },
@@ -27,9 +32,10 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
   const L = LEVELS[level];
   const storeKey = `titrasi:${level}:${systemId}`;
 
-  root.innerHTML = layout(sys, L);
+  root.innerHTML = layout(sys, L, TITLES[systemId] || [sys.title, sys.title]);
   const vp = $('.viewport', root);
-  const chart = new Chart($('#chart', root));
+  const charts = [new Chart($('#chart', root)), new Chart($('#chartMini', root))];
+  let lastNext = null, hintKey = '';
 
   /* ---------------- state ---------------- */
   const saved = load(storeKey, null);
@@ -58,7 +64,8 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     persist();
   }
   function persist() {
-    save(storeKey, { anId: S.an.id, C: S.C, indId: S.indId, trials: S.trials, updated: Date.now() });
+    const st = steps(), cur = st.findIndex(x => !x.done);
+    save(storeKey, { anId: S.an.id, C: S.C, indId: S.indId, trials: S.trials, step: cur < 0 ? st.length : cur, steps: st.length, updated: Date.now() });
   }
 
   newSession(saved?.anId ?? sys.analytes[0].id, saved);
@@ -217,8 +224,8 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     S.dropTimer = mode === 'closed' ? 0 : FLOWS[mode].interval ?? 0;
     view?.setValve(mode);
     view?.setStream(mode === 'fast');
-    $$('[data-flow]', root).forEach(b => {
-      b.classList.toggle('on', b.dataset.flow === mode);
+    $$('.dk[data-flow]', root).forEach(b => {
+      b.classList.toggle('on', b.dataset.flow === mode && mode !== 'closed');
       b.setAttribute('aria-pressed', String(b.dataset.flow === mode));
     });
     refreshPanel();
@@ -263,12 +270,14 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
   function addTitrant(v, flashAdd) {
     const s = S.sample;
     if (!s) return;
+    const first = s.Vb === 0;
     s.Vb += v;
     S.flash = Math.min(1, S.flash + flashAdd);
     recompute();
     const last = s.curve[s.curve.length - 1];
     if (!last || s.Vb - last[0] >= 0.045) s.curve.push([s.Vb, S.cache.sig]);
     S.chartDirty = true;
+    if (first) refreshPanel();
   }
 
   /* ---------------- buret reading ---------------- */
@@ -296,7 +305,7 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
 
     setFocus('buret');
     const body = h(`<div>
-      <p>Perhatikan lup di samping buret. Baca <b>bagian bawah meniskus</b> dengan mata sejajar,
+      <p>Perhatikan kotak <b>Baca skala</b> di samping buret. Baca <b>bagian bawah meniskus</b> dengan mata sejajar,
       sampai 2 angka di belakang koma (ketelitian ±0,01 mL).</p>
       ${systemId === 'redoks' ? '<p class="muted">Pada praktikum nyata, larutan KMnO₄ yang pekat dibaca pada bagian atas meniskus. Di simulasi ini, pembacaan memakai bagian bawah.</p>' : ''}
       <label class="field"><span>Volume ${kind === 'start' ? 'awal' : 'akhir'} buret (mL)</span>
@@ -358,38 +367,108 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     const s = S.sample;
     const n = S.trials.length;
     const target = level === 'smk' ? 2 : 3;
+    const live = !!s && !s.ended;
+    const ind = sys.needsIndicator ? (sys.indicatorLabel || 'indikator ' + INDICATORS[S.indId].name.replace(/ \(.+\)/, '')) : null;
     return [
-      { done: S.buret.filled, text: `Isi buret dengan ${S.tit.formula} ${fmt(S.tit.conc, 4)} M`, act: ['fill', 'Isi buret'] },
-      { done: !!s && !s.ended, text: `Pipet ${fmt(S.an.Va, 2)} mL sampel ke erlenmeyer`, act: ['sample', s?.ended ? 'Sampel baru' : 'Pipet sampel'] },
-      sys.needsIndicator
-        ? { done: !!s && s.indicator && !s.ended, text: `Tambahkan ${sys.indicatorLabel || 'indikator ' + INDICATORS[S.indId].name}`, act: ['indicator', 'Tambahkan'] }
-        : { done: !!s && !s.ended, text: 'Tidak perlu indikator (KMnO₄ autoindikator)' },
-      { done: !!s && s.start != null && !s.ended, text: 'Catat volume awal buret', act: L.autoRead ? null : ['start', 'Baca buret'] , auto: L.autoRead },
-      { done: !!s && s.Vb > 0 && !s.ended, text: 'Titrasi sampai titik akhir (goyang labu terus)' },
-      { done: !!s && s.ended, text: 'Catat volume akhir buret', act: ['end', 'Catat titik akhir'] },
-      { done: n >= target, text: `Ulangi sampai ${target} kali (${level === 'smk' ? 'duplo' : 'triplo'}): ${n}/${target}` },
+      { done: S.buret.filled, text: `Isi buret dengan ${S.tit.formula} ${fmt(S.tit.conc, 4)} M`,
+        desc: 'Klik botol titran atau tombol Isi buret. Buret terisi sampai dekat angka 0.', act: ['fill', 'Isi buret'] },
+      { done: live, text: `Pipet ${fmt(S.an.Va, 2)} mL sampel ke erlenmeyer`,
+        desc: 'Sampel diambil dengan pipet volume dari botol sampel.', act: ['sample', 'Pipet sampel'] },
+      ind
+        ? { done: live && s.indicator, text: `Tambahkan 3 tetes ${ind}`, desc: 'Indikator memberi tanda warna saat titik akhir tercapai.', act: ['indicator', 'Teteskan indikator'] }
+        : { done: live, text: 'Tanpa indikator: KMnO₄ autoindikator', desc: 'Kelebihan 1 tetes KMnO₄ sudah memberi warna merah muda.' },
+      { done: live && s.start != null,
+        text: live && s.start != null ? `Catat volume awal buret: ${fmt(s.start)} mL` : 'Catat volume awal buret',
+        desc: L.autoRead ? 'Dicatat otomatis saat titrasi dimulai.' : 'Baca bagian bawah meniskus lewat kotak Baca skala, 2 angka di belakang koma.',
+        act: L.autoRead ? null : ['start', 'Baca buret'] },
+      { done: live && s.Vb > 0, text: 'Titrasi sampai titik akhir',
+        desc: 'Buka kran, goyang labu terus. Perlambat saat warna mulai sulit hilang. ' + sys.endpointHint(S.an, sys.needsIndicator ? S.indId : null),
+        act: S.flow === 'closed' && !(s?.Vb > 0) ? ['flow:slow', 'Buka kran pelan'] : ['drop1', 'Teteskan 1 tetes'] },
+      { done: !!s && s.ended, text: 'Catat volume akhir buret', desc: 'Tutup kran saat warna bertahan, lalu catat volume akhir.', act: ['end', 'Catat volume akhir'] },
+      { done: n >= target, text: `Ulangi sampai ${level === 'smk' ? 'duplo' : 'triplo'} (${n}/${target})`,
+        desc: 'Pipet sampel baru dan ulangi titrasi. Hasil ulangan harus saling dekat.', act: ['again', 'Pipet sampel baru'] },
     ];
   }
 
-  function refreshPanel() {
-    const list = $('#steps', root);
-    const st = steps();
-    const cur = st.findIndex(x => !x.done);
-    list.innerHTML = st.map((x, i) => `<li class="${x.done ? 'done' : i === cur ? 'cur' : ''}">
-        <span class="chk">${x.done ? '✓' : i + 1}</span><span class="txt">${x.text}${x.auto ? ' <em class="muted">(otomatis)</em>' : ''}</span>
-        ${x.act && (i === cur || (x.act[0] === 'end' && S.sample && !S.sample.ended && S.sample.Vb > 0) || (x.act[0] === 'sample' && S.sample?.ended))
-          ? `<button class="btn btn-sm btn-primary" data-act="${x.act[0]}">${x.act[1]}</button>` : ''}
-      </li>`).join('');
+  const actAttr = act => (act[0].startsWith('flow:') ? `data-flow="${act[0].slice(5)}"` : `data-act="${act[0]}"`);
+  const NEXT_DOCK = ['fill', 'sample', 'indicator', 'start', null, 'end', 'again'];
 
-    // settings lock
-    const locked = !!S.sample && !S.sample.ended && (S.sample.indicator && sys.needsIndicator);
+  function refreshPanel() {
+    const st = steps();
+    let cur = st.findIndex(x => !x.done);
+    // once a trial is recorded, the next thing to do is a new sample (unless the series is complete)
+    if (S.sample?.ended && cur >= 0 && cur < 5) cur = 6;
+    const total = st.length, shown = cur < 0 ? total : cur + 1;
+    $('#steps', root).innerHTML = st.map((x, i) => {
+      const state = x.done && i !== cur ? 'done' : i === cur ? 'cur' : '';
+      return `<li class="${state}"><span class="chk">${state === 'done' ? icon('check', 14) : i + 1}</span>
+        <div class="txt"><b>${x.text}</b>${i === cur ? `<p>${x.desc}</p>` : ''}
+        ${i === cur && x.act ? `<button class="btn btn-primary btn-sm" ${actAttr(x.act)}>${x.act[1]}</button>` : ''}</div></li>`;
+    }).join('');
+
+    // progress (top bar) and the phone step sheet
+    $$('.prog-n', root).forEach(e => (e.textContent = `${shown}`));
+    $$('.prog-bar i', root).forEach(e => (e.style.width = `${(Math.max(0, cur < 0 ? total : cur) / total) * 100}%`));
+    const c = st[cur < 0 ? total - 1 : cur];
+    $('#sheetN', root).textContent = `Langkah ${shown} dari ${total}`;
+    $('#sheetT', root).innerHTML = cur < 0 ? 'Semua langkah selesai' : c.text;
+    $('#sheetD', root).innerHTML = cur < 0 ? 'Buka tab Data untuk evaluasi hasil dan unduh CSV.' : c.desc;
+    const sb = $('#sheetBtn', root);
+    if (cur >= 0 && c.act) { sb.hidden = false; sb.outerHTML = `<button class="btn btn-primary btn-lg" id="sheetBtn" ${actAttr(c.act)}>${c.act[1]}</button>`; }
+    else if (cur < 0) sb.outerHTML = '<button class="btn btn-primary btn-lg" id="sheetBtn" data-act="evaluate">Evaluasi hasil</button>';
+    else sb.hidden = true;
+
+    // dock: finished preparation, disabled tools and the recommended next tool
+    const s = S.sample, live = !!s && !s.ended;
+    const done = { fill: S.buret.filled, sample: live, indicator: live && s.indicator };
+    $$('[data-dock]', root).forEach(b => {
+      const k = b.dataset.dock;
+      b.classList.toggle('done', !!done[k]);
+      const off = (k === 'end' && !(live && s.Vb > 0)) || (k === 'again' && !s?.ended) || (k === 'start' && !(live && s.start == null && S.buret.filled));
+      b.classList.toggle('off', off);
+    });
+    let next = cur < 0 ? null : NEXT_DOCK[cur];
+    if (cur === 4) next = S.flow === 'closed' && !(s?.Vb > 0) ? 'slow' : 'drop1';
+    $$('[data-dock]', root).forEach(b => b.classList.toggle('next', b.dataset.dock === next));
+    if (next !== lastNext) {
+      lastNext = next;
+      const nb = next && $(`[data-dock="${next}"]`, root);
+      const dock = $('.dock', root);
+      if (nb && dock.scrollWidth > dock.clientWidth) dock.scrollTo({ left: nb.offsetLeft - dock.clientWidth / 2 + nb.offsetWidth / 2, behavior: 'smooth' });
+    }
+
+    // settings summary + lock
+    const indName = sys.needsIndicator ? (sys.indicatorLabel || INDICATORS[S.indId].name.match(/\((.+)\)/)?.[1]) : 'tanpa indikator';
+    $('#sumTxt', root).innerHTML = `<b>${S.an.formula}</b> + ${S.tit.formula} ${fmt(S.tit.conc, 4)} M · ${sys.needsIndicator ? 'Indikator ' : ''}<b>${indName}</b>`;
+    const locked = live && (s.indicator && sys.needsIndicator);
     const indSel = $('#indSel', root);
     if (indSel) indSel.disabled = locked;
-    $('#hint', root).innerHTML = sys.endpointHint(S.an, sys.needsIndicator ? S.indId : null);
     $('#theory', root).innerHTML = `<p class="rx">${sys.reaction(S.an)}</p>${sys.theory(S.an)}
       <p><b>Rumus:</b> C<sub>sampel</sub> = ${sys.ratio(S.an) !== 1 ? sys.ratio(S.an) + ' × ' : ''}M<sub>titran</sub> × V<sub>titran</sub> / V<sub>sampel</sub></p>`;
+    hintKey = '';
+    updateHint();
     renderData();
+    persist();
     S.chartDirty = true;
+  }
+
+  /** Card at the top-left of the bench: the end-point rule, or a warning when the end point is near. */
+  function updateHint() {
+    const s = S.sample;
+    let near = false;
+    if (L.immediateFeedback && s && !s.ended && s.Vb > 0 && (s.indicator || !sys.needsIndicator)) {
+      const ep = indicatorEndpoint(sys, S.an, sys.needsIndicator ? S.indId : null, S.C, S.tit.conc);
+      near = s.Vb >= ep.V - 1.2 && s.Vb <= ep.V + 0.3;
+    }
+    const key = near ? 'near' : 'rule';
+    if (key === hintKey) return;
+    hintKey = key;
+    const el = $('#hint', root);
+    el.classList.toggle('near', near);
+    el.innerHTML = near
+      ? `${icon('warn', 22)}<div><b class="h-full">Mendekati titik akhir</b><b class="h-short">Dekati titik akhir: pakai 1 tetes</b>
+         <span class="h-full">Ganti ke "1 tetes" dan goyang labu. ${esc(sys.endpointHint(S.an, sys.needsIndicator ? S.indId : null).replace(/^Titik akhir: ?/, 'Titik akhir: '))}</span></div>`
+      : `<div><span>${sys.endpointHint(S.an, sys.needsIndicator ? S.indId : null)}</span></div>`;
   }
 
   function renderData() {
@@ -508,13 +587,43 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     });
   }
 
+  function showTab(id) {
+    $('[data-tab]', root).forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+    $('[data-pane]', root).forEach(p => (p.hidden = p.dataset.pane !== id));
+    S.chartDirty = true;
+  }
+
+  function showMore() {
+    const m = modal({
+      title: 'Menu praktikum',
+      body: `<div class="menu-list">
+        <p class="menu-cap">Fokus kamera</p>
+        <button data-m="cam:all">${icon('scene')} Seluruh meja</button>
+        <button data-m="cam:buret">${icon('buret')} Fokus buret</button>
+        <button data-m="cam:flask">${icon('flask')} Fokus labu</button>
+        <p class="menu-cap">Sesi</p>
+        <button data-m="csv">${icon('download')} Unduh data (CSV)</button>
+        <button data-m="reset">${icon('reset')} Mulai sesi baru</button>
+        <button data-m="help">${icon('help')} Bantuan</button></div>`,
+      actions: [],
+    });
+    m.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-m]');
+      if (!b) return;
+      m.close();
+      const [k, v] = b.dataset.m.split(':');
+      ({ cam: () => setFocus(v), csv: exportCSV, reset: () => resetSession(), help: showHelp })[k]();
+    });
+  }
+
   /* ---------------- panel wiring ---------------- */
   function buildSettings() {
     const box = $('#settings', root);
     box.innerHTML = `
       <label class="field"><span>Sampel</span><select id="anSel">${sys.analytes.map(a => `<option value="${a.id}">${a.name} (${a.formula})</option>`).join('')}</select></label>
       ${sys.needsIndicator && !sys.indicatorLabel ? `<label class="field"><span>Indikator</span><select id="indSel">${S.an.indicators.map(i => `<option value="${i}">${INDICATORS[i].name} (pH ${fmt(INDICATORS[i].range[0], 1)}–${fmt(INDICATORS[i].range[1], 1)})</option>`).join('')}</select></label>` : ''}
-      <label class="switch"><input type="checkbox" id="meterTgl" ${S.meterOn ? 'checked' : ''}><span>${sys.signal.meter} &amp; grafik</span></label>
+`;
+    $('#chartOpts', root).innerHTML = `<label class="switch"><input type="checkbox" id="meterTgl" ${S.meterOn ? 'checked' : ''}><span>${sys.signal.meter} &amp; grafik</span></label>
       ${L.theoryCurve ? `<label class="switch"><input type="checkbox" id="theoryTgl" ${S.theoryOn ? 'checked' : ''}><span>Tampilkan kurva teoritis</span></label>` : ''}`;
     $('#anSel', box).value = S.an.id;
     $('#anSel', box).onchange = e => resetSession(e.target.value);
@@ -523,15 +632,23 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
       indSel.value = S.indId;
       indSel.onchange = e => { S.indId = e.target.value; persist(); recompute(); if (S.sample) S.sample.localT = localT(); pushAll(); refreshPanel(); };
     }
-    $('#meterTgl', box).onchange = e => { S.meterOn = e.target.checked; root.classList.toggle('meter-off', !S.meterOn); S.chartDirty = true; };
-    const th = $('#theoryTgl', box);
+    $('#meterTgl', root).onchange = e => { S.meterOn = e.target.checked; root.classList.toggle('meter-off', !S.meterOn); S.chartDirty = true; };
+    const th = $('#theoryTgl', root);
     if (th) th.onchange = e => { S.theoryOn = e.target.checked; S.chartDirty = true; };
     root.classList.toggle('meter-off', !S.meterOn);
   }
 
   root.addEventListener('click', e => {
-    const b = e.target.closest('[data-act],[data-flow],[data-cam],[data-mode],[data-back]');
+    // phone: tapping the dimmed backdrop closes the full step sheet
+    if (e.target.classList?.contains('lab-main') && root.firstElementChild.classList.contains('sheet-open')) {
+      root.firstElementChild.classList.remove('sheet-open');
+      return;
+    }
+    const b = e.target.closest('[data-act],[data-flow],[data-cam],[data-mode],[data-back],[data-tab],[data-sheet],[data-sum]');
     if (!b) return;
+    if (b.dataset.tab) return showTab(b.dataset.tab);
+    if (b.dataset.sheet != null) return root.firstElementChild.classList.toggle('sheet-open');
+    if (b.dataset.sum != null) return $('#settings', root).classList.toggle('open');
     if (b.dataset.back != null) return onExit();
     if (b.dataset.flow) return setFlow(b.dataset.flow);
     if (b.dataset.cam) return setFocus(b.dataset.cam);
@@ -539,7 +656,7 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     ({
       fill: fillBuret, sample: pipetSample, indicator: addIndicator,
       start: () => askReading('start'), end: () => askReading('end'),
-      drop1: singleDrop, half: halfDrop, swirl: handlers.swirl,
+      drop1: singleDrop, half: halfDrop, swirl: handlers.swirl, again: pipetSample, more: showMore,
       checkC: checkCalc, evaluate, csv: exportCSV, reset: () => resetSession(), help: showHelp,
     })[b.dataset.act]?.();
   });
@@ -618,9 +735,10 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     if (S.hudT > 0.1) {
       S.hudT = 0;
       const vol = s ? s.Vb + S.inflight : 0;
-      $('#hudVol', root).textContent = L.showVolume ? (s ? `${fmt(vol)} mL` : '—') : 'baca buret';
+      $('#hudVol', root).innerHTML = L.showVolume ? (s ? `${fmt(vol)}<small>mL</small>` : '—') : '<span class="hud-note">baca buret</span>';
       const sig = sys.signal;
-      $('#hudSig', root).textContent = s && S.cache ? `${fmt(S.cache.sig, sig.dec)}${sig.unit ? ' ' + sig.unit : ''}` : '—';
+      $('#hudSig', root).innerHTML = s && S.cache ? `${fmt(S.cache.sig, sig.dec)}${sig.unit ? `<small>${sig.unit}</small>` : ''}` : '—';
+      updateHint();
       if (S.chartDirty) { S.chartDirty = false; drawChart(); }
     }
   }
@@ -636,22 +754,22 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     if (S.theoryOn) {
       const ep = indicatorEndpoint(sys, S.an, sys.needsIndicator ? S.indId : null, S.C, S.tit.conc);
       xMax = Math.min(50, Math.max(xMax, Math.ceil((ep.Veq * 1.5) / 5) * 5));
-      series.push({ points: theoreticalCurve(sys, S.an, S.C, S.tit.conc, xMax), color: '#b9c6cd', width: 2, dash: [5, 4] });
-      vlines.push({ x: ep.Veq, color: '#6b2fb3', label: 'TE' });
-      if (sys.needsIndicator && Math.abs(ep.V - ep.Veq) > 0.05) vlines.push({ x: ep.V, color: '#b06a9c', label: 'TA' });
+      series.push({ points: theoreticalCurve(sys, S.an, S.C, S.tit.conc, xMax), color: '#c9bfd9', width: 2, dash: [5, 4] });
+      vlines.push({ x: ep.Veq, color: '#241b35', label: 'TE' });
+      if (sys.needsIndicator && Math.abs(ep.V - ep.Veq) > 0.05) vlines.push({ x: ep.V, color: '#e8579b', label: 'TA' });
     }
-    if (s) series.push({ points: s.curve, color: '#7656b8', width: 2.4, dot: true });
-    chart.draw({ xMax, yMin: sig.min, yMax: sig.max, xLabel: `Volume ${S.tit.formula} (mL)`, yLabel: sig.label + (sig.unit ? ` (${sig.unit})` : ''), series, vlines });
+    if (s) series.push({ points: s.curve, color: '#7a3cc8', width: 2.4, dot: true });
+    for (const chart of charts) chart.draw({ xMax, yMin: sig.min, yMax: sig.max, xLabel: `Volume ${S.tit.formula} (mL)`, yLabel: sig.label + (sig.unit ? ` (${sig.unit})` : ''), series, vlines });
   }
 
   /* ---------------- start ---------------- */
   buildSettings();
-  $('#halfBtn', root).hidden = !L.halfDrop;
   createView(viewMode);
   refreshPanel();
   raf = requestAnimationFrame(frame);
   const ro = new ResizeObserver(() => { S.chartDirty = true; });
   ro.observe($('#chart', root));
+  ro.observe($('#chartMini', root));
 
   return {
     dispose() {
@@ -666,65 +784,81 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
   };
 }
 
-const FLOW_ICON = { closed: 'closed', drop: 'drop', slow: 'slow', fast: 'fast' };
-const FLOW_KEY = { closed: '0', drop: '1', slow: '2', fast: '3' };
-
-function tool(attr, ic, label, title, extra = '') {
-  return `<button class="tool" ${attr} title="${esc(title)}" ${extra}>${icon(ic)}<span>${esc(label)}</span></button>`;
+function dockBtn(attr, key, ic, label, title) {
+  return `<button class="dk" ${attr} data-dock="${key}" title="${esc(title)}"><em>Berikutnya</em><span class="dk-ic">${icon(ic, 22)}</span><span class="dk-ok">${icon('check', 22)}</span><span class="dk-l">${esc(label)}</span></button>`;
 }
 
-function layout(sys, L) {
+function layout(sys, L, [title, short]) {
   const ind = sys.needsIndicator;
+  const total = 7;
+  const seg = (items, attr, on) => items.map(([k, l]) => `<button class="${k === on ? 'on' : ''}" ${attr}="${k}">${l}</button>`).join('');
   return `
   <div class="exp">
-    <header class="tb-top">
-      <button class="tbtn" data-back title="Kembali ke daftar praktikum">${icon('back')}<span>Menu</span></button>
-      <span class="tb-sep"></span>
-      <div class="tb-title">${esc(sys.title)}<span class="tag">${esc(L.name)}</span></div>
-      <div class="tb-group" role="group" aria-label="Mode tampilan">
-        <button class="tbtn" data-mode="2d" title="Tampilan 2D">${icon('view2d')}<span>2D</span></button>
-        <button class="tbtn" data-mode="3d" title="Tampilan 3D">${icon('view3d')}<span>3D</span></button>
+    <header class="lab-top">
+      <button class="back" data-back title="Kembali ke daftar praktikum">${icon('back', 18)}<span>Praktikum</span></button>
+      <span class="vsep"></span>
+      <h1 class="lab-title"><span class="t-long">${esc(title)}</span><span class="t-short">${esc(short)}</span></h1>
+      <span class="lvtag">${esc(L.name)}</span>
+      <div class="prog"><span>Langkah <b class="prog-n">1</b> dari ${total}</span><span class="prog-bar"><i></i></span></div>
+      <span class="prog-chip"><b class="prog-n">1</b>/${total}</span>
+      <div class="lab-end">
+        <div class="seg seg-mode" role="group" aria-label="Mode tampilan">${seg([['2d', '2D'], ['3d', '3D']], 'data-mode', '')}</div>
+        <div class="seg seg-cam" role="group" aria-label="Fokus">${seg([['all', 'Meja'], ['buret', 'Fokus buret'], ['flask', 'Fokus labu']], 'data-cam', 'all')}</div>
+        <button class="ibtn d-only" data-act="reset" title="Mulai sesi baru">${icon('reset')}</button>
+        <button class="ibtn d-only" data-act="help" title="Bantuan & pintasan">${icon('help')}</button>
+        <button class="ibtn m-only" data-act="more" title="Menu">${icon('more')}</button>
       </div>
-      <span class="tb-sep"></span>
-      <div class="tb-group" role="group" aria-label="Fokus">
-        <button class="tbtn on" data-cam="all" title="Tampilan umum (V)">${icon('scene')}<span>Umum</span></button>
-        <button class="tbtn" data-cam="buret" title="Perbesar buret (B)">${icon('buret')}<span>Buret</span></button>
-        <button class="tbtn" data-cam="flask" title="Perbesar erlenmeyer">${icon('flask')}<span>Labu</span></button>
-      </div>
-      <span class="tb-sep"></span>
-      <button class="tbtn icon-only" data-act="csv" title="Unduh data (CSV)">${icon('download')}</button>
-      <button class="tbtn icon-only" data-act="reset" title="Mulai sesi baru">${icon('reset')}</button>
-      <button class="tbtn icon-only" data-act="help" title="Bantuan & pintasan">${icon('help')}</button>
+      <span class="prog-line prog-bar"><i></i></span>
     </header>
-    <div class="exp-body">
-      <nav class="tb-left" aria-label="Alat praktikum">
-        ${tool('data-act="fill"', 'fill', 'Isi buret', 'Isi buret dengan titran')}
-        ${tool('data-act="sample"', 'pipette', 'Pipet', 'Pipet sampel ke erlenmeyer')}
-        ${ind ? tool('data-act="indicator"', 'indicator', 'Indikator', 'Tambahkan indikator') : ''}
-        <span class="tl-sep"></span>
-        ${Object.entries(FLOWS).map(([k, f]) => tool(`data-flow="${k}"`, FLOW_ICON[k], f.label, `Keran: ${f.label} (${FLOW_KEY[k]})`, k === 'closed' ? 'aria-pressed="true"' : '')).join('')}
-        <span class="tl-sep"></span>
-        ${tool('data-act="drop1"', 'one', '1 tetes', 'Tambah 1 tetes (Spasi)')}
-        ${tool('data-act="half" id="halfBtn"', 'half', '½ tetes', 'Tambah ½ tetes (dibilas ke dinding labu)')}
-        ${tool('data-act="swirl"', 'swirl', 'Goyang', 'Goyang erlenmeyer (tahan G)')}
-        <span class="tl-sep"></span>
-        ${L.autoRead ? '' : tool('data-act="start"', 'read', 'V awal', 'Baca dan catat volume awal buret')}
-        ${tool('data-act="end"', 'record', 'V akhir', 'Catat titik akhir (volume akhir buret)')}
-      </nav>
-      <section class="stage">
-        <div class="viewport"></div>
-        <div class="readout">
-          <div><span>Titran keluar</span><b id="hudVol">—</b></div>
-          <div class="meter"><span>${esc(sys.signal.meter)}</span><b id="hudSig">—</b></div>
-        </div>
-        <div class="statusbar" id="hint"></div>
-      </section>
+    <div class="lab-body">
+      <div class="lab-main">
+        <section class="stage">
+          <div class="viewport"></div>
+          <div class="hint" id="hint"></div>
+          <div class="readout">
+            <div><span>Titran keluar</span><b id="hudVol">—</b></div>
+            <div class="meter"><span>${esc(sys.signal.meter.replace(/ \(.+\)/, ''))}</span><b id="hudSig">—</b></div>
+          </div>
+        </section>
+        <nav class="dock" aria-label="Alat praktikum">
+          <div class="dg"><p>Persiapan</p><div>
+            ${dockBtn('data-act="fill"', 'fill', 'fill', 'Isi buret', 'Isi buret dengan titran')}
+            ${dockBtn('data-act="sample"', 'sample', 'pipette', 'Pipet', 'Pipet sampel ke erlenmeyer')}
+            ${ind ? dockBtn('data-act="indicator"', 'indicator', 'indicator', 'Indikator', 'Tambahkan indikator') : ''}
+          </div></div>
+          <div class="dg"><p>Titrasi</p><div>
+            ${dockBtn('data-flow="fast"', 'fast', 'fast', 'Deras', 'Kran: deras (3)')}
+            ${dockBtn('data-flow="slow"', 'slow', 'slow', 'Pelan', 'Kran: pelan (2)')}
+            ${dockBtn('data-flow="drop"', 'drop', 'drop', 'Tetes', 'Kran: tetes demi tetes (1)')}
+            ${dockBtn('data-act="drop1"', 'drop1', 'one', '1 tetes', 'Tambah 1 tetes (Spasi)')}
+            ${L.halfDrop ? dockBtn('data-act="half"', 'half', 'half', '½ tetes', 'Tambah ½ tetes (dibilas ke dinding labu)') : ''}
+            ${dockBtn('data-act="swirl"', 'swirl', 'swirl', 'Goyang', 'Goyang erlenmeyer (tahan G)')}
+            ${dockBtn('data-flow="closed"', 'closed', 'tap', 'Tutup kran', 'Tutup kran (0)')}
+          </div></div>
+          <div class="dg"><p>Akhir</p><div>
+            ${L.autoRead ? '' : dockBtn('data-act="start"', 'start', 'read', 'V awal', 'Baca dan catat volume awal buret')}
+            ${dockBtn('data-act="end"', 'end', 'flag', 'Catat V', 'Catat volume akhir buret')}
+            ${dockBtn('data-act="again"', 'again', 'reset', 'Ulangi', 'Pipet sampel baru untuk ulangan berikutnya')}
+          </div></div>
+        </nav>
+        <section class="sheet">
+          <button class="sheet-grip" data-sheet aria-label="Tampilkan semua langkah"></button>
+          <div class="sheet-head"><span id="sheetN">Langkah 1 dari ${total}</span><button data-sheet>Semua langkah ${icon('up', 14)}</button></div>
+          <h2 id="sheetT"></h2><p id="sheetD"></p>
+          <button class="btn btn-primary btn-lg" id="sheetBtn"></button>
+        </section>
+      </div>
       <aside class="panel">
-        <section class="psec"><header>Pengaturan</header><div class="psec-body" id="settings"></div></section>
-        <section class="psec"><header>Langkah kerja</header><div class="psec-body"><ol id="steps" class="steps"></ol></div></section>
-        <section class="psec meter-card"><header>Kurva titrasi</header><div class="psec-body"><canvas id="chart"></canvas></div></section>
-        <section class="psec"><header>Data pengamatan</header><div class="psec-body" id="data"></div></section>
-        <details class="psec"><summary>Teori singkat</summary><div class="psec-body theory" id="theory"></div></details>
+        <nav class="ptabs" role="tablist">${[['steps', 'Langkah'], ['data', 'Data'], ['curve', 'Kurva'], ['theory', 'Teori']].map(([k, l], i) => `<button role="tab" class="${i ? '' : 'on'}" data-tab="${k}">${l}</button>`).join('')}<button class="pclose m-only" data-sheet aria-label="Tutup">${icon('next', 18)}</button></nav>
+        <div class="pane" data-pane="steps">
+          <div class="sumbox"><span id="sumTxt"></span><button data-sum>Ubah</button></div>
+          <div class="settings" id="settings"></div>
+          <ol id="steps" class="steps"></ol>
+          <div class="mini meter-card"><div class="mini-head"><b>Kurva titrasi</b><span>${esc(sys.signal.label)} vs mL</span></div><canvas id="chartMini"></canvas></div>
+        </div>
+        <div class="pane" data-pane="data" hidden><div id="data"></div></div>
+        <div class="pane" data-pane="curve" hidden><div class="meter-card"><canvas id="chart"></canvas></div><div id="chartOpts" class="chart-opts"></div></div>
+        <div class="pane theory" data-pane="theory" hidden><div id="theory"></div></div>
       </aside>
     </div>
   </div>`;
