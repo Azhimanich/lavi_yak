@@ -1,0 +1,26 @@
+<svg class="lv pm" viewBox="6 4 108 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<style>
+.pm .drop{opacity:0}
+:is(.pm:hover,.pm.play,a:hover .pm,a:focus-visible .pm) .drop{animation:pm-drip 1.8s cubic-bezier(.5,0,1,1) infinite}
+@keyframes pm-drip{0%{transform:translateY(0);opacity:1}22%{transform:translateY(40px);opacity:1}23%,100%{transform:translateY(40px);opacity:0}}
+.pm .swirl{opacity:0;stroke-dasharray:70;stroke-dashoffset:70;transform-box:view-box;transform-origin:60px 68px}
+:is(.pm:hover,.pm.play,a:hover .pm,a:focus-visible .pm) .swirl{animation:pm-swirl 1.8s ease-out infinite}
+@keyframes pm-swirl{0%,22%{opacity:0;stroke-dashoffset:70;transform:rotate(0)}30%{opacity:1}55%{stroke-dashoffset:0;opacity:1}90%,100%{opacity:0;stroke-dashoffset:0;transform:rotate(320deg)}}
+.pm .bar{transform-box:fill-box;transform-origin:center}
+:is(.pm:hover,.pm.play,a:hover .pm,a:focus-visible .pm) .bar{animation:pm-spin .45s linear infinite}
+@keyframes pm-spin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.15)}}
+.pm .led{fill:#5b526b;transition:fill .3s}
+:is(.pm:hover,.pm.play,a:hover .pm,a:focus-visible .pm) .led{fill:#7be0a8}
+.pm .liq{fill:#f2ebc6;transition:fill 1.2s ease 2.5s}
+:is(.pm:hover,.pm.play,a:hover .pm,a:focus-visible .pm) .liq{fill:#f6d3ec}
+</style>
+<defs><clipPath id="lv-pm-c"><path d="M34 32V86Q34 92 40 92H80Q86 92 86 86V32Z"/></clipPath></defs>
+<circle class="drop" cx="60" cy="12" r="4" fill="#8e2a86"/>
+<rect x="20" y="95" width="80" height="16" rx="5" fill="#241b35"/>
+<circle class="led" cx="88" cy="103" r="3"/>
+<g clip-path="url(#lv-pm-c)"><rect class="liq" x="30" y="50" width="60" height="44"/>
+<path class="swirl" d="M60 54C73 54 76 70 65 73C55 76 51 64 60 62C66 61 67 68 62 68" fill="none" stroke="#8e2a86" stroke-width="4.5" stroke-linecap="round"/></g>
+<rect class="bar" x="50" y="83" width="20" height="5" rx="2.5" fill="#fff" stroke="#241b35" stroke-width="2.5"/>
+<path d="M30 28L34 32V86Q34 92 40 92H80Q86 92 86 86V32L90 28" fill="none" stroke="#241b35" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M76 46H86M80 58H86M76 70H86" stroke="#241b35" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

@@ -13,6 +13,7 @@ import { load, save, entries, remove } from './lab/store.js';
 import { esc, modal, toast } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { buzz } from './ui/fx.js';
+import { labIcon, playOnView } from './ui/labIcons.js';
 
 // Each practicum carries the colour of its own chemistry: phenolphthalein, permanganate, EDTA/EBT.
 const MODULES = [
@@ -33,9 +34,9 @@ const MODULES = [
   },
 ];
 const SOON = [
-  { title: 'Spektrofotometri UV-Vis', text: 'Kurva kalibrasi, Lambert-Beer', group: 'instrumen' },
-  { title: 'Gravimetri', text: 'Pengendapan, bobot tetap', group: 'lain' },
-  { title: 'Analisis Kualitatif', text: 'Uji kation & anion', group: 'lain' },
+  { title: 'Spektrofotometri UV\u2011Vis', icon: 'uv', text: 'Kurva kalibrasi, Lambert-Beer', group: 'instrumen' },
+  { title: 'Gravimetri', icon: 'gravimetri', text: 'Pengendapan, bobot tetap', group: 'lain' },
+  { title: 'Analisis Kualitatif', icon: 'kualitatif', text: 'Uji kation & anion', group: 'lain' },
 ];
 const FILTERS = [['semua', 'Semua'], ['volumetri', 'Volumetri'], ['instrumen', 'Instrumen']];
 const TABS = [
@@ -177,7 +178,7 @@ function levelPicker() {
   return `<fieldset class="lvpick"><legend>Saya belajar sebagai</legend>
     ${Object.values(LEVELS).map(l => `<label class="lvopt ${l.id === level ? 'on' : ''}">
       <input type="radio" name="lv" value="${l.id}" ${l.id === level ? 'checked' : ''}>
-      <b>${esc(l.name)}</b><span>${esc(l.card)}</span></label>`).join('')}
+      <b><span class="lv-long">${esc(l.name)}</span><span class="lv-short">${esc(l.name.replace(' Kimia', ''))}</span></b><span class="lv-desc">${esc(l.card)}</span></label>`).join('')}
   </fieldset>`;
 }
 
@@ -185,7 +186,7 @@ function moduleCard(m) {
   const st = status(m.id);
   const btn = st.kind === 'run' ? ['Lanjutkan', 'btn-primary'] : st.kind === 'done' ? ['Buka praktikum', 'btn-primary'] : ['Buka praktikum', 'btn-outline'];
   return `<a class="mcard" href="#/titrasi/${m.id}" data-group="${m.group}" style="--mc:${m.ink};--tint:${m.tint}">
-    <div class="mc-top"><span class="mc-ic">${icon(m.icon, 34)}</span><span class="pill pill-${st.kind}">${esc(st.label)}</span></div>
+    <div class="mc-top"><span class="mc-ic">${labIcon(m.id)}</span><span class="pill pill-${st.kind}">${esc(st.label)}</span></div>
     <div class="mc-text"><h3>${esc(m.title)}</h3><p class="mc-sub">${esc(m.sub)}</p><p class="mc-line">${esc(m.line)}</p></div>
     <div class="mc-chips">${m.chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
     <div class="mc-foot"><span>± ${m.mins} menit</span><span class="btn ${btn[1]}">${btn[0]}</span></div>
@@ -194,7 +195,7 @@ function moduleCard(m) {
 }
 
 function soonCard(s) {
-  return `<div class="scard" data-group="${s.group}"><span class="sc-ic">${icon('hammer', 20)}</span>
+  return `<div class="scard" data-group="${s.group}"><span class="sc-ic">${labIcon(s.icon)}</span>
     <div><b>${esc(s.title)}</b><span>${esc(s.text)}</span></div><span class="pill pill-new">Segera</span></div>`;
 }
 
@@ -244,7 +245,7 @@ function historyTab() {
     const T = s.data.trials, Cs = T.map(t => t.C), m = mean(Cs), d = sd(Cs);
     const rsd = T.length > 1 ? fmtN((d / m) * 100, 2) + '%' : '—';
     return `<article class="hcard" style="--mc:${mod.ink};--tint:${mod.tint}">
-      <header><span class="mc-ic sm">${icon(mod.icon, 22)}</span><div><b>${esc(mod.title)}</b><small>${esc(an.name)} · ${esc(LEVELS[s.lv].name)}</small></div></header>
+      <header><span class="mc-ic sm">${labIcon(mod.id)}</span><div><b>${esc(mod.title)}</b><small>${esc(an.name)} · ${esc(LEVELS[s.lv].name)}</small></div></header>
       <table><thead><tr><th>#</th><th>V titran (mL)</th><th>C (M)</th></tr></thead>
       <tbody>${T.map(t => `<tr><td>${t.no}</td><td>${fmtN(t.dV)}</td><td>${fmtN(t.C, 4)}</td></tr>`).join('')}</tbody></table>
       <div class="hc-foot">
@@ -269,7 +270,7 @@ function theoryTab() {
     <div class="tgrid">${MODULES.map(m => {
       const sys = SYSTEMS[m.id], an = sys.analytes[0];
       return `<article class="tcard" style="--mc:${m.ink};--tint:${m.tint}">
-        <header><span class="mc-ic sm">${icon(m.icon, 22)}</span><h3>${esc(m.title)}</h3></header>
+        <header><span class="mc-ic sm">${labIcon(m.id)}</span><h3>${esc(m.title)}</h3></header>
         <p class="rx">${sys.reaction(an)}</p><div class="theory">${sys.theory(an)}</div>
         <a class="btn btn-outline btn-sm" href="#/titrasi/${m.id}">Buka praktikum</a></article>`;
     }).join('')}</div>
@@ -347,6 +348,7 @@ function renderHome(tab) {
   app.querySelectorAll('[data-install]').forEach(b => (b.onclick = install));
   app.querySelectorAll('[data-filter]').forEach(b => (b.onclick = () => { filter = b.dataset.filter; applyFilter(); }));
   applyFilter();
+  playOnView(app);
   const nameIn = app.querySelector('#nameIn');
   if (nameIn) nameIn.onchange = () => { save('name', nameIn.value.trim()); app.querySelector('.avatar').outerHTML = avatar(); };
   const wipe = app.querySelector('[data-wipe]');

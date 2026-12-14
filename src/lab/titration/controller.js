@@ -758,7 +758,9 @@ export function mountTitration(root, { level, systemId, viewMode = '2d', onExit,
     if (S.hudT > 0.1) {
       S.hudT = 0;
       const vol = s ? s.Vb + S.inflight : 0;
-      $('#hudVol', root).innerHTML = L.showVolume ? (s ? `${fmt(vol)}<small>mL</small>` : '—') : '<span class="hud-note">baca buret</span>';
+      $('#hudVol', root).innerHTML = L.showVolume ? `${fmt(vol)}<small>mL</small>` : '<span class="hud-note">baca buret</span>';
+      $('#hudVol', root).parentElement.classList.toggle('idle', !(s && s.Vb + S.inflight > 0));
+      $('#hudSig', root).parentElement.classList.toggle('wait', !s);
       const sig = sys.signal;
       $('#hudSig', root).innerHTML = s && S.cache ? `${fmt(S.cache.sig, sig.dec)}${sig.unit ? `<small>${sig.unit}</small>` : ''}` : '—';
       updateHint();

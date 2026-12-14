@@ -1,0 +1,27 @@
+<svg class="lv uv" viewBox="6 4 108 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<style>
+.uv .beam,.uv .beam2{opacity:0}
+:is(.uv:hover,.uv.play,a:hover .uv,a:focus-visible .uv) .beam{animation:uv-scan 2.4s linear infinite;opacity:1}
+:is(.uv:hover,.uv.play,a:hover .uv,a:focus-visible .uv) .beam2{animation:uv-scan 2.4s linear infinite,uv-dim 2.4s linear infinite}
+@keyframes uv-scan{0%{fill:#7a3cc8}20%{fill:#2e6fb5}40%{fill:#1f9d6b}60%{fill:#e5c21e}80%{fill:#e07a1e}100%{fill:#d23b3b}}
+@keyframes uv-dim{0%,100%{opacity:.9}35%,50%{opacity:.25}}
+.uv .b{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.15);transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+:is(.uv:hover,.uv.play,a:hover .uv,a:focus-visible .uv) .b{transform:scaleY(1)}
+.uv .b2{transition-delay:.15s}.uv .b3{transition-delay:.3s}.uv .b4{transition-delay:.45s}.uv .b5{transition-delay:.6s}
+.uv .lamp{fill:#5b526b;transition:fill .2s}
+:is(.uv:hover,.uv.play,a:hover .uv,a:focus-visible .uv) .lamp{fill:#ffe38a}
+</style>
+<rect x="8" y="28" width="22" height="34" rx="5" fill="#241b35"/>
+<circle class="lamp" cx="19" cy="45" r="5.5"/>
+<rect class="beam" x="30" y="42" width="22" height="6"/>
+<rect class="beam2" x="72" y="43" width="22" height="4"/>
+<rect x="52" y="22" width="20" height="46" rx="3" fill="#fff" stroke="#241b35" stroke-width="5"/>
+<rect x="57" y="38" width="10" height="27" fill="#5db89c"/>
+<rect x="94" y="30" width="18" height="30" rx="4" fill="#241b35"/>
+<path d="M14 105H106" stroke="#241b35" stroke-width="5" stroke-linecap="round"/>
+<rect class="b b1" x="20" y="90" width="12" height="15" rx="2" fill="#7a3cc8"/>
+<rect class="b b2" x="37" y="78" width="12" height="27" rx="2" fill="#7a3cc8"/>
+<rect class="b b3" x="54" y="74" width="12" height="31" rx="2" fill="#7a3cc8"/>
+<rect class="b b4" x="71" y="84" width="12" height="21" rx="2" fill="#7a3cc8"/>
+<rect class="b b5" x="88" y="94" width="12" height="11" rx="2" fill="#7a3cc8"/>
+</svg>

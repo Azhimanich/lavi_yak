@@ -1,0 +1,18 @@
+<svg class="lv km" viewBox="6 4 108 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<style>
+.km .liq{fill:#a3324e;transition:fill 1s ease .9s}
+:is(.km:hover,.km.play,a:hover .km,a:focus-visible .km) .liq{fill:#2e6fb5}
+.km .ion{transform-box:fill-box;transform-origin:center;transition:transform .6s ease}
+:is(.km:hover,.km.play,a:hover .km,a:focus-visible .km) .ion{transform:translate(var(--dx),var(--dy))}
+.km .claw{opacity:0;transform-box:fill-box;transform-origin:center;stroke-dasharray:6 4}
+:is(.km:hover,.km.play,a:hover .km,a:focus-visible .km) .claw{animation:km-claw 2s ease-in-out .3s infinite}
+@keyframes km-claw{0%{opacity:0;transform:scale(1.8) rotate(0)}30%{opacity:1;transform:scale(1) rotate(90deg)}100%{opacity:1;transform:scale(1) rotate(360deg)}}
+</style>
+<defs><clipPath id="lv-km-c"><path d="M60 12C60 12 26 52 26 76A34 34 0 0 0 94 76C94 52 60 12 60 12Z"/></clipPath></defs>
+<g clip-path="url(#lv-km-c)"><rect class="liq" x="16" y="8" width="88" height="106"/></g>
+<g class="ion" style="--dx:-2px;--dy:-6px"><circle cx="46" cy="80" r="6.5" fill="#fff" stroke="#241b35" stroke-width="3"/><circle class="claw" cx="46" cy="80" r="11.5" fill="none" stroke="#fff" stroke-width="3"/></g>
+<g class="ion" style="--dx:-4px;--dy:4px"><circle cx="73" cy="66" r="6.5" fill="#fff" stroke="#241b35" stroke-width="3"/><circle class="claw" cx="73" cy="66" r="11.5" fill="none" stroke="#fff" stroke-width="3"/></g>
+<g class="ion" style="--dx:3px;--dy:-3px"><circle cx="64" cy="94" r="5" fill="#fff" stroke="#241b35" stroke-width="3"/><circle class="claw" cx="64" cy="94" r="10" fill="none" stroke="#fff" stroke-width="3"/></g>
+<path d="M60 12C60 12 26 52 26 76A34 34 0 0 0 94 76C94 52 60 12 60 12Z" fill="none" stroke="#241b35" stroke-width="5" stroke-linejoin="round"/>
+<path d="M40 62Q36 70 37 78" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".7" fill="none"/>
+</svg>

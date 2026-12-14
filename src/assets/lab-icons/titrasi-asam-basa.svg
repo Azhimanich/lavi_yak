@@ -1,0 +1,26 @@
+<svg class="lv ab" viewBox="6 4 108 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<style>
+.ab .liq{fill:#fff;transition:fill .7s ease .45s}
+:is(.ab:hover,.ab.play,a:hover .ab,a:focus-visible .ab) .liq{fill:#e8579b}
+.ab .drop{opacity:0}
+:is(.ab:hover,.ab.play,a:hover .ab,a:focus-visible .ab) .drop{animation:ab-drip 1.1s cubic-bezier(.5,0,1,1) infinite}
+@keyframes ab-drip{0%{transform:translateY(0);opacity:1}62%{transform:translateY(42px);opacity:1}63%,100%{transform:translateY(42px);opacity:0}}
+.ab .ring{opacity:0;transform-box:fill-box;transform-origin:center}
+:is(.ab:hover,.ab.play,a:hover .ab,a:focus-visible .ab) .ring{animation:ab-ring 1.1s ease-out infinite}
+@keyframes ab-ring{0%,60%{opacity:0;transform:scale(.3)}68%{opacity:1}100%{opacity:0;transform:scale(1.8)}}
+.ab .flask{transform-box:fill-box;transform-origin:50% 100%}
+:is(.ab:hover,.ab.play,a:hover .ab,a:focus-visible .ab) .flask{animation:ab-swirl 1.1s ease-in-out infinite}
+@keyframes ab-swirl{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+</style>
+<defs><clipPath id="lv-ab-c"><path d="M51 56V68L30 98Q26 106 36 106H84Q94 106 90 98L69 68V56Z"/></clipPath></defs>
+<rect x="55" y="6" width="10" height="22" rx="3" fill="#fff" stroke="#241b35" stroke-width="4.5"/>
+<rect x="45" y="27" width="30" height="7" rx="3" fill="#7a3cc8" stroke="#241b35" stroke-width="3.5"/>
+<path d="M60 34V40" stroke="#241b35" stroke-width="4.5" stroke-linecap="round"/>
+<circle class="drop" cx="60" cy="44" r="3.6" fill="#b9a6da"/>
+<g class="flask">
+  <g clip-path="url(#lv-ab-c)"><rect class="liq" x="20" y="84" width="80" height="26"/>
+  <ellipse class="ring" cx="60" cy="85" rx="9" ry="2.5" fill="none" stroke="#fff" stroke-width="2"/></g>
+  <path d="M51 56V68L30 98Q26 106 36 106H84Q94 106 90 98L69 68V56" fill="none" stroke="#241b35" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M46 56H74" stroke="#241b35" stroke-width="5" stroke-linecap="round"/>
+</g>
+</svg>

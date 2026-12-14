@@ -1,0 +1,36 @@
+<svg class="lv gr" viewBox="6 4 108 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<style>
+.gr .cru{transition:transform .5s cubic-bezier(.4,1.6,.6,1)}
+:is(.gr:hover,.gr.play,a:hover .gr,a:focus-visible .gr) .cru{transform:translateY(14px)}
+:is(.gr:hover,.gr.play,a:hover .gr,a:focus-visible .gr) .pan{animation:gr-dip .5s ease .45s}
+@keyframes gr-dip{0%,100%{transform:translateY(0)}40%{transform:translateY(2px)}}
+.gr .heat{opacity:.9;transition:opacity .4s}
+:is(.gr:hover,.gr.play,a:hover .gr,a:focus-visible .gr) .heat{opacity:0}
+.gr .heat path{animation:gr-rise 1.6s ease-in-out infinite}
+.gr .heat path:nth-child(2){animation-delay:.3s}.gr .heat path:nth-child(3){animation-delay:.6s}
+@keyframes gr-rise{0%{transform:translateY(3px);opacity:0}50%{opacity:1}100%{transform:translateY(-5px);opacity:0}}
+.gr .d1,.gr .d2,.gr .d3{opacity:0}
+:is(.gr:hover,.gr.play,a:hover .gr,a:focus-visible .gr) .d0{animation:gr-out .01s .5s forwards}
+:is(.gr:hover,.gr.play,a:hover .gr,a:focus-visible .gr) .d1{animation:gr-flash .25s .5s 1 forwards}
+:is(.gr:hover,.gr.play,a:hover .gr,a:focus-visible .gr) .d2{animation:gr-flash .25s .75s 1 forwards}
+:is(.gr:hover,.gr.play,a:hover .gr,a:focus-visible .gr) .d3{animation:gr-in .01s 1s forwards}
+@keyframes gr-out{to{opacity:0}}
+@keyframes gr-in{to{opacity:1}}
+@keyframes gr-flash{0%,99%{opacity:1}100%{opacity:0}}
+.gr .ok{fill:#5b526b;transition:fill .2s ease 1.05s}
+:is(.gr:hover,.gr.play,a:hover .gr,a:focus-visible .gr) .ok{fill:#7be0a8}
+</style>
+<g class="heat" stroke="#c2412d" stroke-width="3" fill="none" stroke-linecap="round">
+<path d="M70 26q-3 -4 0 -8"/><path d="M77 26q-3 -4 0 -8"/><path d="M84 26q-3 -4 0 -8"/></g>
+<g class="cru"><path d="M64 32H90L86 52H68Z" fill="#fff" stroke="#241b35" stroke-width="5" stroke-linejoin="round"/>
+<path d="M69 44H85L84 48H70Z" fill="#e7dfd2"/></g>
+<g class="pan"><path d="M77 69V75" stroke="#241b35" stroke-width="5"/><rect x="59" y="65" width="36" height="6" rx="3" fill="#241b35"/></g>
+<rect x="10" y="76" width="100" height="32" rx="7" fill="#fff" stroke="#241b35" stroke-width="5"/>
+<rect x="18" y="84" width="60" height="16" rx="3" fill="#241b35"/>
+<g font-family="Consolas,'Courier New',monospace" font-size="11.5" font-weight="700" fill="#fff">
+<text class="d0" x="23" y="96">0,0000</text>
+<text class="d1" x="23" y="96">0,2781</text>
+<text class="d2" x="23" y="96">0,2513</text>
+<text class="d3" x="23" y="96">0,2504</text></g>
+<circle class="ok" cx="94" cy="92" r="5"/>
+</svg>

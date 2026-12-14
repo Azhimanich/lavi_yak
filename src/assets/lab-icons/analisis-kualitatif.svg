@@ -1,0 +1,38 @@
+<svg class="lv kl" viewBox="6 4 108 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<style>
+.kl .bulb{transform-box:fill-box;transform-origin:50% 0}
+:is(.kl:hover,.kl.play,a:hover .kl,a:focus-visible .kl) .bulb{animation:kl-squeeze .5s ease}
+@keyframes kl-squeeze{50%{transform:scaleX(.75)}}
+.kl .drop{opacity:0}
+:is(.kl:hover,.kl.play,a:hover .kl,a:focus-visible .kl) .drop{animation:kl-drip .5s cubic-bezier(.5,0,1,1) .2s forwards}
+@keyframes kl-drip{0%{opacity:1;transform:translateY(0)}95%{opacity:1;transform:translateY(26px)}100%{opacity:0;transform:translateY(26px)}}
+.kl .cloud{opacity:0;transition:opacity .4s ease .7s}
+:is(.kl:hover,.kl.play,a:hover .kl,a:focus-visible .kl) .cloud{opacity:.55}
+.kl .p{opacity:0;transform:translateY(0);transition:opacity .3s ease .7s,transform 1.2s cubic-bezier(.3,0,.4,1) 1s}
+:is(.kl:hover,.kl.play,a:hover .kl,a:focus-visible .kl) .p{opacity:1;transform:translateY(var(--fall))}
+.kl .q{transition:opacity .3s ease 1.8s}
+:is(.kl:hover,.kl.play,a:hover .kl,a:focus-visible .kl) .q{opacity:0}
+.kl .chk{opacity:0;transition:opacity .3s ease 1.9s}
+:is(.kl:hover,.kl.play,a:hover .kl,a:focus-visible .kl) .chk{opacity:1}
+</style>
+<defs><clipPath id="lv-kl-c"><path d="M47 30V90A13 13 0 0 0 73 90V30Z"/></clipPath></defs>
+<g class="bulb"><path d="M54 6H66V14Q66 20 62 22H58Q54 20 54 14Z" fill="#c2412d" stroke="#241b35" stroke-width="3.5"/></g>
+<path d="M58 22H62V28L60 32L58 28Z" fill="#fff" stroke="#241b35" stroke-width="3" stroke-linejoin="round"/>
+<circle class="drop" cx="60" cy="38" r="3.2" fill="#d6e9f7" stroke="#241b35" stroke-width="1.5"/>
+<g clip-path="url(#lv-kl-c)">
+<rect x="43" y="60" width="34" height="46" fill="#e4f1fa"/>
+<rect class="cloud" x="43" y="60" width="34" height="46" fill="#f2d16b"/>
+<circle class="p" style="--fall:30px" cx="54" cy="68" r="2.8" fill="#d9a400"/>
+<circle class="p" style="--fall:26px" cx="63" cy="72" r="2.8" fill="#d9a400"/>
+<circle class="p" style="--fall:22px" cx="58" cy="78" r="2.8" fill="#d9a400"/>
+<circle class="p" style="--fall:18px" cx="67" cy="82" r="2.8" fill="#d9a400"/>
+<circle class="p" style="--fall:14px" cx="53" cy="86" r="2.8" fill="#d9a400"/>
+<circle class="p" style="--fall:12px" cx="61" cy="88" r="2.8" fill="#d9a400"/>
+<circle class="p" style="--fall:8px" cx="65" cy="93" r="2.8" fill="#d9a400"/>
+</g>
+<path d="M47 30V90A13 13 0 0 0 73 90V30" fill="none" stroke="#241b35" stroke-width="5" stroke-linejoin="round"/>
+<path d="M42 30H78" stroke="#241b35" stroke-width="5" stroke-linecap="round"/>
+<rect x="28" y="50" width="64" height="8" rx="3" fill="#b97c0a" stroke="#241b35" stroke-width="3"/>
+<text class="q" x="86" y="92" font-family="Outfit,'Segoe UI',sans-serif" font-weight="800" font-size="24" fill="#241b35">?</text>
+<path class="chk" d="M84 84l5 5 10-11" fill="none" stroke="#1f8f63" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
